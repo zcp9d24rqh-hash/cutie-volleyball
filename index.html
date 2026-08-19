@@ -2,9 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<!-- 모바일 더블탭 줌 방지 및 뷰포트 고정 -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Cutie Volley Ball - Mobile Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Cutie Volley Ball - Full Landscape Edition</title>
 <style>
   * { 
     box-sizing: border-box; 
@@ -12,171 +11,206 @@
     padding: 0; 
     user-select: none; 
     -webkit-user-select: none;
-    touch-action: manipulation;
+    touch-action: none;
   }
   body {
-    background: #fdf6ec;
+    background: #2d3436;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
     min-height: 100vh;
-    padding: 8px;
-    overflow-x: hidden;
+    overflow: hidden;
   }
   #game-wrapper {
     position: relative;
-    width: 100%;
-    max-width: 800px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-    border-radius: 16px;
-    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    max-width: 1000px;
+    max-height: 560px;
     background: #70c5ce;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
   }
   canvas {
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
+    object-fit: contain;
     background: #87ceeb;
   }
-  .ui-bar {
+  
+  /* 상단 UI 바 */
+  .top-bar {
     position: absolute;
-    top: 10px;
+    top: 8px;
     left: 0;
     width: 100%;
     display: flex;
     justify-content: space-between;
-    padding: 0 16px;
+    align-items: center;
+    padding: 0 12px;
+    z-index: 10;
     pointer-events: none;
   }
-  .score-board {
-    background: rgba(255, 255, 255, 0.95);
-    padding: 6px 14px;
-    border-radius: 20px;
+  .score-box {
+    background: rgba(255, 255, 255, 0.92);
+    padding: 4px 12px;
+    border-radius: 16px;
     font-weight: 900;
-    font-size: 16px;
+    font-size: 15px;
     color: #2d3436;
     display: flex;
     align-items: center;
-    gap: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
   }
-  .controls-bar {
-    margin-top: 8px;
+  .menu-cluster {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
+    gap: 6px;
+    pointer-events: auto;
   }
-  button {
+  button, select {
     background: #ff7675;
     border: none;
-    padding: 8px 14px;
-    border-radius: 10px;
+    padding: 5px 10px;
+    border-radius: 8px;
     color: white;
     font-weight: bold;
-    font-size: 13px;
+    font-size: 11px;
     cursor: pointer;
-    box-shadow: 0 3px #d63031;
-    transition: 0.1s;
-  }
-  button:active {
-    transform: translateY(2px);
-    box-shadow: 0 1px #d63031;
+    box-shadow: 0 2px #d63031;
+    outline: none;
   }
   button.active {
     background: #00b894;
-    box-shadow: 0 3px #00a382;
+    box-shadow: 0 2px #00a382;
   }
-  
-  /* 모바일 온스크린 가상 패드 */
-  #touch-controls {
+  select {
+    background: #6c5ce7;
+    box-shadow: 0 2px #4834d4;
+  }
+
+  /* 분할 터치 컨트롤 레이아웃 */
+  .touch-zone {
+    position: absolute;
+    bottom: 8px;
     width: 100%;
-    max-width: 800px;
-    margin-top: 10px;
     display: flex;
     justify-content: space-between;
-    padding: 0 12px;
+    padding: 0 10px;
+    z-index: 10;
+    pointer-events: none;
   }
-  .d-pad, .action-pad {
+  .pad-cluster {
     display: flex;
-    gap: 12px;
+    gap: 8px;
+    pointer-events: auto;
   }
-  .touch-btn {
-    width: 60px;
-    height: 60px;
+  .t-btn {
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
-    background: #ffffff;
-    border: 3px solid #dfe6e9;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px solid rgba(0,0,0,0.1);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 900;
     color: #2d3436;
-    touch-action: none;
   }
-  .touch-btn:active, .touch-btn.pressed {
+  .t-btn.pressed {
     background: #ffeaa7;
     transform: scale(0.92);
   }
   .btn-spike {
-    background: #ff7675;
+    background: rgba(255, 118, 117, 0.9);
     color: white;
-    border-color: #fab1a0;
   }
-  .btn-spike:active, .btn-spike.pressed {
+  .btn-spike.pressed {
     background: #d63031;
   }
-  .guide {
-    margin-top: 6px;
-    font-size: 12px;
-    color: #636e72;
+
+  /* 세로 모드 안내 오버레이 */
+  #portrait-warning {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: #2d3436;
+    color: #fff;
+    z-index: 100;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
     text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    padding: 20px;
+  }
+  @media screen and (orientation: portrait) {
+    #portrait-warning { display: flex; }
   }
 </style>
 </head>
 <body>
 
+<div id="portrait-warning">
+  <div style="font-size: 40px; margin-bottom: 12px;">📱 ➔ 🔄</div>
+  스마트폰을 <b>가로로 회전</b>해 주시면<br>넓은 경기장에서 편하게 플레이할 수 있습니다!
+</div>
+
 <div id="game-wrapper">
   <canvas id="gameCanvas" width="800" height="480"></canvas>
-  <div class="ui-bar">
-    <div class="score-board" style="border-left: 5px solid #fdcb6e;">
+
+  <div class="top-bar">
+    <div class="score-box" style="border-left: 5px solid #fdcb6e;">
       <span>🐻 1P: <span id="p1-score">0</span></span>
     </div>
-    <div class="score-board" style="border-right: 5px solid #fab1a0;">
+    
+    <div class="menu-cluster">
+      <button id="mode-1p" class="active" onclick="setMode('1P')">1인용(AI)</button>
+      <button id="mode-2p" onclick="setMode('2P')">2인(화면분할)</button>
+      <select id="ai-diff" onchange="setDifficulty(this.value)">
+        <option value="easy">쉬움</option>
+        <option value="normal" selected>보통</option>
+        <option value="hard">매운맛🔥</option>
+      </select>
+      <button id="bgm-btn" onclick="toggleAudio()">🎵 ON</button>
+      <button onclick="resetMatch()">재시작</button>
+    </div>
+
+    <div class="score-box" style="border-right: 5px solid #fab1a0;">
       <span>🐰 2P: <span id="p2-score">0</span></span>
     </div>
   </div>
-</div>
 
-<!-- 모바일 터치 패드 -->
-<div id="touch-controls">
-  <div class="d-pad">
-    <div class="touch-btn" id="btn-left">◀</div>
-    <div class="touch-btn" id="btn-right">▶</div>
+  <!-- 터치 컨트롤 패드 -->
+  <div class="touch-zone">
+    <!-- 1P 컨트롤 (왼쪽) -->
+    <div class="pad-cluster" id="p1-pad">
+      <div class="t-btn" id="btn-p1-l">◀</div>
+      <div class="t-btn" id="btn-p1-r">▶</div>
+      <div class="t-btn" id="btn-p1-j">▲</div>
+      <div class="t-btn btn-spike" id="btn-p1-s">💥</div>
+    </div>
+
+    <!-- 2P 컨트롤 (오른쪽: 2인 모드 시 활성화) -->
+    <div class="pad-cluster" id="p2-pad" style="display: none;">
+      <div class="t-btn btn-spike" id="btn-p2-s">💥</div>
+      <div class="t-btn" id="btn-p2-j">▲</div>
+      <div class="t-btn" id="btn-p2-l">◀</div>
+      <div class="t-btn" id="btn-p2-r">▶</div>
+    </div>
   </div>
-  <div class="action-pad">
-    <div class="touch-btn" id="btn-jump">▲</div>
-    <div class="touch-btn btn-spike" id="btn-spike">💥</div>
-  </div>
-</div>
-
-<div class="controls-bar">
-  <button id="mode-1p" class="active" onclick="setMode('1P')">1인용 (vs AI)</button>
-  <button id="mode-2p" onclick="setMode('2P')">2인용 (PC 키보드)</button>
-  <button id="bgm-btn" onclick="toggleAudio()">🎵 사운드 ON</button>
-  <button onclick="resetMatch()">게임 재시작</button>
-</div>
-
-<div class="guide">
-  <b>모바일</b>: 화면 하단 터치 버튼 &nbsp;|&nbsp; <b>PC</b>: A / D (이동), W (점프), S (스파이크)
 </div>
 
 <script>
-// --- Web Audio 사운드 시스템 (모바일 호환) ---
+// --- Web Audio 사운드 시스템 ---
 let audioCtx = null;
 let bgmTimer = null;
 let soundEnabled = true;
@@ -194,8 +228,7 @@ function initAudio() {
 function toggleAudio() {
   initAudio();
   soundEnabled = !soundEnabled;
-  document.getElementById('bgm-btn').innerText = soundEnabled ? '🎵 사운드 ON' : '🔇 사운드 OFF';
-  document.getElementById('bgm-btn').className = soundEnabled ? '' : 'active';
+  document.getElementById('bgm-btn').innerText = soundEnabled ? '🎵 ON' : '🔇 OFF';
 }
 
 function playTone(freq, type, duration, slideFreq = null) {
@@ -208,7 +241,7 @@ function playTone(freq, type, duration, slideFreq = null) {
     if (slideFreq) {
       osc.frequency.exponentialRampToValueAtTime(slideFreq, audioCtx.currentTime + duration);
     }
-    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -218,22 +251,20 @@ function playTone(freq, type, duration, slideFreq = null) {
 }
 
 const SFX = {
-  hit: () => playTone(440, 'sine', 0.12, 880),
+  hit: () => playTone(440, 'sine', 0.1, 880),
   spike: () => {
-    playTone(180, 'sawtooth', 0.25, 40);
-    setTimeout(() => playTone(600, 'square', 0.15, 100), 40);
+    playTone(180, 'sawtooth', 0.22, 40);
+    setTimeout(() => playTone(600, 'square', 0.12, 100), 30);
   },
-  count: () => playTone(523.25, 'triangle', 0.15),
-  go: () => playTone(1046.5, 'triangle', 0.35),
+  count: () => playTone(523.25, 'triangle', 0.12),
+  go: () => playTone(1046.5, 'triangle', 0.3),
   score: () => {
-    playTone(523.25, 'sine', 0.1);
-    setTimeout(() => playTone(659.25, 'sine', 0.1), 70);
-    setTimeout(() => playTone(783.99, 'sine', 0.2), 140);
+    playTone(523.25, 'sine', 0.08);
+    setTimeout(() => playTone(659.25, 'sine', 0.08), 60);
+    setTimeout(() => playTone(783.99, 'sine', 0.15), 120);
   },
   win: () => {
-    [523, 659, 783, 1046].forEach((f, i) => {
-      setTimeout(() => playTone(f, 'square', 0.2), i * 120);
-    });
+    [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.18), i * 110));
   }
 };
 
@@ -253,22 +284,23 @@ function startBGM() {
       const gain = audioCtx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(melody[noteIdx], audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.025, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + 0.18);
+      osc.stop(audioCtx.currentTime + 0.16);
     }
     noteIdx = (noteIdx + 1) % melody.length;
   }, 190);
 }
 
-// --- 게임 캔버스 및 물리 엔진 ---
+// --- 게임 엔진 ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 let gameMode = '1P';
+let difficulty = 'normal'; // easy, normal, hard
 let score1 = 0, score2 = 0;
 const winningScore = 5;
 let gameOver = false;
@@ -296,61 +328,56 @@ const MOVE_SPEED = 8.0;
 const particles = [];
 const keys = {};
 
-// 키보드 이벤트
 window.addEventListener('keydown', e => {
   initAudio();
   keys[e.key.toLowerCase()] = true;
 });
 window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
-// 모바일 터치 이벤트 연결
-function bindTouch(elementId, keyName) {
-  const el = document.getElementById(elementId);
-  const press = (e) => {
+// 멀티터치 완벽 바인딩
+function setupTouchButton(id, keyName) {
+  const el = document.getElementById(id);
+  const start = (e) => {
     e.preventDefault();
     initAudio();
     keys[keyName] = true;
     el.classList.add('pressed');
   };
-  const release = (e) => {
+  const end = (e) => {
     e.preventDefault();
     keys[keyName] = false;
     el.classList.remove('pressed');
   };
-  el.addEventListener('touchstart', press, { passive: false });
-  el.addEventListener('touchend', release, { passive: false });
-  el.addEventListener('mousedown', press);
-  el.addEventListener('mouseup', release);
-  el.addEventListener('mouseleave', release);
+  el.addEventListener('touchstart', start, { passive: false });
+  el.addEventListener('touchend', end, { passive: false });
+  el.addEventListener('mousedown', start);
+  el.addEventListener('mouseup', end);
+  el.addEventListener('mouseleave', end);
 }
 
-bindTouch('btn-left', 'a');
-bindTouch('btn-right', 'd');
-bindTouch('btn-jump', 'w');
-bindTouch('btn-spike', 's');
+// 1P 조작 매핑
+setupTouchButton('btn-p1-l', 'a');
+setupTouchButton('btn-p1-r', 'd');
+setupTouchButton('btn-p1-j', 'w');
+setupTouchButton('btn-p1-s', 's');
+
+// 2P 조작 매핑
+setupTouchButton('btn-p2-l', 'arrowleft');
+setupTouchButton('btn-p2-r', 'arrowright');
+setupTouchButton('btn-p2-j', 'arrowup');
+setupTouchButton('btn-p2-s', 'arrowdown');
 
 class Particle {
   constructor(x, y, vx, vy, color, size, life, isHeart = false) {
-    this.x = x;
-    this.y = y;
-    this.vx = vx;
-    this.vy = vy;
-    this.color = color;
-    this.size = size;
-    this.life = life;
-    this.maxLife = life;
+    this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+    this.color = color; this.size = size; this.life = life; this.maxLife = life;
     this.isHeart = isHeart;
   }
-  update() {
-    this.x += this.vx;
-    this.y += this.vy;
-    this.life--;
-  }
+  update() { this.x += this.vx; this.y += this.vy; this.life--; }
   draw() {
     ctx.save();
     ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
     if (this.isHeart) {
-      ctx.fillStyle = this.color;
       ctx.font = `${this.size * 2}px sans-serif`;
       ctx.fillText('💖', this.x, this.y);
     } else {
@@ -403,9 +430,7 @@ class Character {
     this.x += this.vx;
     this.y += this.vy;
 
-    if (!this.isGrounded) {
-      this.vy += GRAVITY;
-    }
+    if (!this.isGrounded) this.vy += GRAVITY;
 
     if (this.y >= GROUND_Y) {
       this.y = GROUND_Y;
@@ -660,6 +685,13 @@ function setMode(mode) {
   gameMode = mode;
   document.getElementById('mode-1p').className = mode === '1P' ? 'active' : '';
   document.getElementById('mode-2p').className = mode === '2P' ? 'active' : '';
+  document.getElementById('ai-diff').style.display = mode === '1P' ? 'inline-block' : 'none';
+  document.getElementById('p2-pad').style.display = mode === '2P' ? 'flex' : 'none';
+  resetMatch();
+}
+
+function setDifficulty(diff) {
+  difficulty = diff;
   resetMatch();
 }
 
@@ -674,28 +706,54 @@ function resetMatch() {
   startCountdown(true);
 }
 
+function handleAI() {
+  p2.vx = 0;
+  let targetX = 620;
+  let moveSpeed = MOVE_SPEED * 0.75;
+  let jumpDistThreshold = 40;
+
+  if (difficulty === 'easy') {
+    moveSpeed = MOVE_SPEED * 0.55;
+    targetX = ball.x > NET_X + 80 ? ball.x : 640;
+    if (ball.x > NET_X + 80 && ball.y < GROUND_Y - 70 && Math.abs(p2.x - ball.x) < 30 && Math.random() < 0.6) {
+      p2.jump();
+    }
+  } else if (difficulty === 'normal') {
+    moveSpeed = MOVE_SPEED * 0.85;
+    targetX = ball.x > NET_X - 40 ? ball.x : 620;
+    if (ball.x > NET_X + 20 && ball.x < 750 && ball.y < GROUND_Y - 80 && Math.abs(p2.x - ball.x) < jumpDistThreshold) {
+      p2.jump();
+    }
+  } else if (difficulty === 'hard') {
+    // 매운맛: 빠른 이동, 스파이크 적극 활용
+    moveSpeed = MOVE_SPEED * 1.1;
+    targetX = ball.x > NET_X - 60 ? ball.x + 10 : 600;
+    if (ball.x > NET_X + 10 && ball.x < 760 && ball.y < GROUND_Y - 60 && Math.abs(p2.x - ball.x) < 55) {
+      p2.jump();
+    }
+  }
+
+  if (p2.x < targetX - 8) p2.vx = moveSpeed;
+  else if (p2.x > targetX + 8) p2.vx = -moveSpeed;
+}
+
 function handleInput() {
   if (gameOver) return;
 
+  // 1P 조작
   p1.vx = 0;
   if (keys['a']) p1.vx = -MOVE_SPEED;
   if (keys['d']) p1.vx = MOVE_SPEED;
   if (keys['w']) p1.jump();
 
+  // 2P 조작 (2인 모드 시) 또는 AI
   if (gameMode === '2P') {
     p2.vx = 0;
     if (keys['arrowleft']) p2.vx = -MOVE_SPEED;
     if (keys['arrowright']) p2.vx = MOVE_SPEED;
     if (keys['arrowup']) p2.jump();
   } else {
-    p2.vx = 0;
-    const targetX = ball.x > NET_X - 40 ? ball.x : 620;
-    if (p2.x < targetX - 8) p2.vx = MOVE_SPEED * 0.85;
-    else if (p2.x > targetX + 8) p2.vx = -MOVE_SPEED * 0.85;
-
-    if (ball.x > NET_X + 20 && ball.x < 750 && ball.y < GROUND_Y - 80 && Math.abs(p2.x - ball.x) < 45) {
-      p2.jump();
-    }
+    handleAI();
   }
 }
 
@@ -722,13 +780,22 @@ function checkCollision(p) {
   const dist = Math.hypot(dx, dy);
 
   if (dist < ball.radius + p.radius) {
-    const isSpikeKey = p.isP1 
-      ? keys['s'] 
-      : (keys['arrowdown'] || (gameMode === '1P' && !p.isGrounded && ball.y < p.y - 25));
+    let isSpikeKey = false;
+    if (p.isP1) {
+      isSpikeKey = keys['s'];
+    } else {
+      if (gameMode === '2P') {
+        isSpikeKey = keys['arrowdown'];
+      } else {
+        // AI 스파이크 판단
+        if (difficulty === 'hard') isSpikeKey = !p.isGrounded && ball.y < p.y - 15;
+        else if (difficulty === 'normal') isSpikeKey = !p.isGrounded && ball.y < p.y - 25 && Math.random() < 0.7;
+      }
+    }
 
     if (!p.isGrounded && isSpikeKey) {
       ball.isSpiked = true;
-      ball.vx = p.isP1 ? 13.5 : -13.5;
+      ball.vx = p.isP1 ? (difficulty === 'hard' && !p.isP1 ? 14 : 13.5) : -13.5;
       ball.vy = 7.5;
       triggerSpikeEffect(ball.x, ball.y);
     } else {
@@ -925,7 +992,7 @@ function drawOverlays() {
 
     ctx.font = 'bold 15px sans-serif';
     ctx.fillStyle = '#dfe6e9';
-    ctx.fillText('[게임 재시작] 버튼을 눌러 다시 시작하세요', canvas.width / 2, 260);
+    ctx.fillText('상단 [재시작] 버튼을 눌러 다시 시작하세요', canvas.width / 2, 260);
     ctx.restore();
   }
 }
