@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Cutie Volley Ball - Full Landscape Edition</title>
+<title>Cutie Volley Ball - Online P2P PvP</title>
+<!-- PeerJS P2P 라이브러리 CDN -->
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
   * { 
     box-sizing: border-box; 
@@ -13,71 +15,74 @@
     -webkit-user-select: none;
     touch-action: none;
   }
-  body {
-    background: #2d3436;
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    background: #1e272e;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
     overflow: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   #game-wrapper {
     position: relative;
-    width: 100vw;
-    height: 100vh;
-    max-width: 1000px;
-    max-height: 560px;
+    width: 100%;
+    height: 100%;
+    max-width: calc(100dvh * 1.66);
+    max-height: calc(100dvw * 0.6);
+    aspect-ratio: 800 / 480;
     background: #70c5ce;
     display: flex;
-    flex-direction: column;
     justify-content: center;
     align-items: center;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    border-radius: 12px;
+    overflow: hidden;
   }
   canvas {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
     background: #87ceeb;
   }
   
-  /* 상단 UI 바 */
   .top-bar {
     position: absolute;
-    top: 8px;
+    top: 6px;
     left: 0;
     width: 100%;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 12px;
+    padding: 0 10px;
     z-index: 10;
     pointer-events: none;
   }
   .score-box {
-    background: rgba(255, 255, 255, 0.92);
-    padding: 4px 12px;
-    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 3px 10px;
+    border-radius: 14px;
     font-weight: 900;
-    font-size: 15px;
+    font-size: 13px;
     color: #2d3436;
     display: flex;
     align-items: center;
-    gap: 6px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    gap: 4px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
   }
   .menu-cluster {
     display: flex;
-    gap: 6px;
+    gap: 4px;
     pointer-events: auto;
   }
-  button, select {
+  button, select, input {
     background: #ff7675;
     border: none;
-    padding: 5px 10px;
-    border-radius: 8px;
+    padding: 4px 8px;
+    border-radius: 6px;
     color: white;
     font-weight: bold;
     font-size: 11px;
@@ -93,34 +98,64 @@
     background: #6c5ce7;
     box-shadow: 0 2px #4834d4;
   }
+  input {
+    background: #ffffff;
+    color: #2d3436;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+    width: 65px;
+    text-align: center;
+    font-weight: 900;
+  }
 
-  /* 분할 터치 컨트롤 레이아웃 */
+  /* 온라인 대기실 오버레이 */
+  #online-modal {
+    display: none;
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 20;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    gap: 12px;
+  }
+  .modal-card {
+    background: white;
+    color: #2d3436;
+    padding: 18px 24px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    max-width: 320px;
+  }
+
   .touch-zone {
     position: absolute;
-    bottom: 8px;
+    bottom: 6px;
     width: 100%;
     display: flex;
     justify-content: space-between;
-    padding: 0 10px;
+    padding: 0 8px;
     z-index: 10;
     pointer-events: none;
   }
   .pad-cluster {
     display: flex;
-    gap: 8px;
+    gap: 6px;
     pointer-events: auto;
   }
   .t-btn {
-    width: 52px;
-    height: 52px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.85);
     border: 2px solid rgba(0,0,0,0.1);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.2);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 900;
     color: #2d3436;
   }
@@ -129,26 +164,25 @@
     transform: scale(0.92);
   }
   .btn-spike {
-    background: rgba(255, 118, 117, 0.9);
+    background: rgba(255, 118, 117, 0.95);
     color: white;
   }
   .btn-spike.pressed {
     background: #d63031;
   }
 
-  /* 세로 모드 안내 오버레이 */
   #portrait-warning {
     display: none;
     position: fixed;
     top: 0; left: 0; width: 100vw; height: 100vh;
-    background: #2d3436;
+    background: #1e272e;
     color: #fff;
     z-index: 100;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     text-align: center;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: bold;
     padding: 20px;
   }
@@ -160,21 +194,21 @@
 <body>
 
 <div id="portrait-warning">
-  <div style="font-size: 40px; margin-bottom: 12px;">📱 ➔ 🔄</div>
-  스마트폰을 <b>가로로 회전</b>해 주시면<br>넓은 경기장에서 편하게 플레이할 수 있습니다!
+  <div style="font-size: 44px; margin-bottom: 12px;">📱 ➔ 🔄</div>
+  화면을 <b>가로로 회전</b>해 주세요!
 </div>
 
 <div id="game-wrapper">
   <canvas id="gameCanvas" width="800" height="480"></canvas>
 
   <div class="top-bar">
-    <div class="score-box" style="border-left: 5px solid #fdcb6e;">
+    <div class="score-box" style="border-left: 4px solid #fdcb6e;">
       <span>🐻 1P: <span id="p1-score">0</span></span>
     </div>
     
     <div class="menu-cluster">
-      <button id="mode-1p" class="active" onclick="setMode('1P')">1인용(AI)</button>
-      <button id="mode-2p" onclick="setMode('2P')">2인(화면분할)</button>
+      <button id="mode-1p" class="active" onclick="switchMode('1P')">1인용(AI)</button>
+      <button id="mode-online" onclick="openOnlineModal()">🌐 온라인 대결</button>
       <select id="ai-diff" onchange="setDifficulty(this.value)">
         <option value="easy">쉬움</option>
         <option value="normal" selected>보통</option>
@@ -184,27 +218,38 @@
       <button onclick="resetMatch()">재시작</button>
     </div>
 
-    <div class="score-box" style="border-right: 5px solid #fab1a0;">
+    <div class="score-box" style="border-right: 4px solid #fab1a0;">
       <span>🐰 2P: <span id="p2-score">0</span></span>
     </div>
   </div>
 
-  <!-- 터치 컨트롤 패드 -->
-  <div class="touch-zone">
-    <!-- 1P 컨트롤 (왼쪽) -->
-    <div class="pad-cluster" id="p1-pad">
-      <div class="t-btn" id="btn-p1-l">◀</div>
-      <div class="t-btn" id="btn-p1-r">▶</div>
-      <div class="t-btn" id="btn-p1-j">▲</div>
-      <div class="t-btn btn-spike" id="btn-p1-s">💥</div>
+  <!-- 온라인 대결 팝업 모달 -->
+  <div id="online-modal">
+    <div class="modal-card">
+      <h3 style="margin-bottom: 10px;">🌐 온라인 1:1 대결</h3>
+      <div id="room-create-section" style="margin-bottom: 14px;">
+        <button style="background: #0984e3; padding: 6px 12px;" onclick="hostGame()">방 만들기 (1P 곰돌이)</button>
+        <div id="host-code-display" style="margin-top: 8px; font-weight: bold; color: #d63031; display: none;"></div>
+      </div>
+      <hr style="margin: 10px 0; border: 0; border-top: 1px solid #eee;">
+      <div id="room-join-section">
+        <input type="text" id="join-code-input" placeholder="방 코드 4자리" maxlength="4">
+        <button style="background: #e84393; padding: 6px 12px;" onclick="joinGame()">참가 (2P 토끼)</button>
+      </div>
+      <div id="online-status" style="margin-top: 10px; font-size: 12px; color: #636e72;">방 코드를 공유하여 친구와 실시간 대결하세요!</div>
+      <button style="margin-top: 12px; background: #b2bec3; box-shadow: none;" onclick="closeOnlineModal()">닫기</button>
     </div>
+  </div>
 
-    <!-- 2P 컨트롤 (오른쪽: 2인 모드 시 활성화) -->
-    <div class="pad-cluster" id="p2-pad" style="display: none;">
-      <div class="t-btn btn-spike" id="btn-p2-s">💥</div>
-      <div class="t-btn" id="btn-p2-j">▲</div>
-      <div class="t-btn" id="btn-p2-l">◀</div>
-      <div class="t-btn" id="btn-p2-r">▶</div>
+  <!-- 플레이어 본인 전용 터치 패드 -->
+  <div class="touch-zone">
+    <div class="pad-cluster">
+      <div class="t-btn" id="btn-l">◀</div>
+      <div class="t-btn" id="btn-r">▶</div>
+    </div>
+    <div class="pad-cluster">
+      <div class="t-btn" id="btn-j">▲</div>
+      <div class="t-btn btn-spike" id="btn-s">💥</div>
     </div>
   </div>
 </div>
@@ -216,12 +261,8 @@ let bgmTimer = null;
 let soundEnabled = true;
 
 function initAudio() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   startBGM();
 }
 
@@ -238,9 +279,7 @@ function playTone(freq, type, duration, slideFreq = null) {
     const gain = audioCtx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    if (slideFreq) {
-      osc.frequency.exponentialRampToValueAtTime(slideFreq, audioCtx.currentTime + duration);
-    }
+    if (slideFreq) osc.frequency.exponentialRampToValueAtTime(slideFreq, audioCtx.currentTime + duration);
     gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
     osc.connect(gain);
@@ -263,9 +302,7 @@ const SFX = {
     setTimeout(() => playTone(659.25, 'sine', 0.08), 60);
     setTimeout(() => playTone(783.99, 'sine', 0.15), 120);
   },
-  win: () => {
-    [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.18), i * 110));
-  }
+  win: () => [523, 659, 783, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.18), i * 110))
 };
 
 const melody = [
@@ -295,12 +332,86 @@ function startBGM() {
   }, 190);
 }
 
+// --- 온라인 P2P 네트워크 관리 ---
+let peer = null;
+let conn = null;
+let isHost = true; // Host는 1P(곰), Guest는 2P(토끼)
+let myRole = 'host';
+
+function openOnlineModal() {
+  document.getElementById('online-modal').style.display = 'flex';
+}
+function closeOnlineModal() {
+  document.getElementById('online-modal').style.display = 'none';
+}
+
+function hostGame() {
+  initAudio();
+  const roomCode = Math.floor(1000 + Math.random() * 9000).toString();
+  document.getElementById('online-status').innerText = '연결 대기 중...';
+
+  if (peer) peer.destroy();
+  peer = new Peer('cutie-volley-' + roomCode);
+
+  peer.on('open', () => {
+    document.getElementById('host-code-display').style.display = 'block';
+    document.getElementById('host-code-display').innerText = `방 코드: [ ${roomCode} ]`;
+    document.getElementById('online-status').innerText = '상대방의 참가를 기다리고 있습니다...';
+  });
+
+  peer.on('connection', (c) => {
+    conn = c;
+    isHost = true;
+    myRole = 'host';
+    setupConnection();
+  });
+}
+
+function joinGame() {
+  initAudio();
+  const code = document.getElementById('join-code-input').value.trim();
+  if (code.length !== 4) return alert('4자리 방 코드를 입력하세요.');
+
+  document.getElementById('online-status').innerText = '호스트에 연결 중...';
+  if (peer) peer.destroy();
+  peer = new Peer();
+
+  peer.on('open', () => {
+    conn = peer.connect('cutie-volley-' + code);
+    isHost = false;
+    myRole = 'guest';
+    setupConnection();
+  });
+}
+
+function setupConnection() {
+  conn.on('open', () => {
+    closeOnlineModal();
+    switchMode('ONLINE');
+    resetMatch();
+  });
+
+  conn.on('data', (data) => {
+    if (isHost) {
+      // Host: Guest의 입력값 수신
+      if (data.type === 'INPUT') {
+        remoteKeys = data.keys;
+      }
+    } else {
+      // Guest: Host로부터 전체 게임 상태 동기화 수신
+      if (data.type === 'STATE') {
+        applyHostState(data.state);
+      }
+    }
+  });
+}
+
 // --- 게임 엔진 ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-let gameMode = '1P';
-let difficulty = 'normal'; // easy, normal, hard
+let gameMode = '1P'; // '1P' or 'ONLINE'
+let difficulty = 'normal';
 let score1 = 0, score2 = 0;
 const winningScore = 5;
 let gameOver = false;
@@ -326,26 +437,26 @@ const NET_WIDTH = 12;
 const MOVE_SPEED = 8.0;
 
 const particles = [];
-const keys = {};
+let localKeys = {};
+let remoteKeys = {};
 
 window.addEventListener('keydown', e => {
   initAudio();
-  keys[e.key.toLowerCase()] = true;
+  localKeys[e.key.toLowerCase()] = true;
 });
-window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+window.addEventListener('keyup', e => localKeys[e.key.toLowerCase()] = false);
 
-// 멀티터치 완벽 바인딩
 function setupTouchButton(id, keyName) {
   const el = document.getElementById(id);
   const start = (e) => {
     e.preventDefault();
     initAudio();
-    keys[keyName] = true;
+    localKeys[keyName] = true;
     el.classList.add('pressed');
   };
   const end = (e) => {
     e.preventDefault();
-    keys[keyName] = false;
+    localKeys[keyName] = false;
     el.classList.remove('pressed');
   };
   el.addEventListener('touchstart', start, { passive: false });
@@ -355,17 +466,10 @@ function setupTouchButton(id, keyName) {
   el.addEventListener('mouseleave', end);
 }
 
-// 1P 조작 매핑
-setupTouchButton('btn-p1-l', 'a');
-setupTouchButton('btn-p1-r', 'd');
-setupTouchButton('btn-p1-j', 'w');
-setupTouchButton('btn-p1-s', 's');
-
-// 2P 조작 매핑
-setupTouchButton('btn-p2-l', 'arrowleft');
-setupTouchButton('btn-p2-r', 'arrowright');
-setupTouchButton('btn-p2-j', 'arrowup');
-setupTouchButton('btn-p2-s', 'arrowdown');
+setupTouchButton('btn-l', 'left');
+setupTouchButton('btn-r', 'right');
+setupTouchButton('btn-j', 'jump');
+setupTouchButton('btn-s', 'spike');
 
 class Particle {
   constructor(x, y, vx, vy, color, size, life, isHeart = false) {
@@ -681,12 +785,11 @@ function startCountdown(toP1) {
   SFX.count();
 }
 
-function setMode(mode) {
+function switchMode(mode) {
   gameMode = mode;
   document.getElementById('mode-1p').className = mode === '1P' ? 'active' : '';
-  document.getElementById('mode-2p').className = mode === '2P' ? 'active' : '';
+  document.getElementById('mode-online').className = mode === 'ONLINE' ? 'active' : '';
   document.getElementById('ai-diff').style.display = mode === '1P' ? 'inline-block' : 'none';
-  document.getElementById('p2-pad').style.display = mode === '2P' ? 'flex' : 'none';
   resetMatch();
 }
 
@@ -725,7 +828,6 @@ function handleAI() {
       p2.jump();
     }
   } else if (difficulty === 'hard') {
-    // 매운맛: 빠른 이동, 스파이크 적극 활용
     moveSpeed = MOVE_SPEED * 1.1;
     targetX = ball.x > NET_X - 60 ? ball.x + 10 : 600;
     if (ball.x > NET_X + 10 && ball.x < 760 && ball.y < GROUND_Y - 60 && Math.abs(p2.x - ball.x) < 55) {
@@ -737,21 +839,49 @@ function handleAI() {
   else if (p2.x > targetX + 8) p2.vx = -moveSpeed;
 }
 
+function getPressedKeys(role) {
+  if (gameMode === '1P') {
+    return {
+      left: localKeys['a'] || localKeys['arrowleft'] || localKeys['left'],
+      right: localKeys['d'] || localKeys['arrowright'] || localKeys['right'],
+      jump: localKeys['w'] || localKeys['arrowup'] || localKeys['jump'],
+      spike: localKeys['s'] || localKeys['arrowdown'] || localKeys['spike']
+    };
+  }
+
+  // 온라인 모드
+  if (role === 'p1') {
+    return isHost 
+      ? { left: localKeys['a'] || localKeys['arrowleft'] || localKeys['left'],
+          right: localKeys['d'] || localKeys['arrowright'] || localKeys['right'],
+          jump: localKeys['w'] || localKeys['arrowup'] || localKeys['jump'],
+          spike: localKeys['s'] || localKeys['arrowdown'] || localKeys['spike'] }
+      : remoteKeys;
+  } else {
+    return isHost
+      ? remoteKeys
+      : { left: localKeys['a'] || localKeys['arrowleft'] || localKeys['left'],
+          right: localKeys['d'] || localKeys['arrowright'] || localKeys['right'],
+          jump: localKeys['w'] || localKeys['arrowup'] || localKeys['jump'],
+          spike: localKeys['s'] || localKeys['arrowdown'] || localKeys['spike'] };
+  }
+}
+
 function handleInput() {
   if (gameOver) return;
 
-  // 1P 조작
+  const p1Keys = getPressedKeys('p1');
   p1.vx = 0;
-  if (keys['a']) p1.vx = -MOVE_SPEED;
-  if (keys['d']) p1.vx = MOVE_SPEED;
-  if (keys['w']) p1.jump();
+  if (p1Keys.left) p1.vx = -MOVE_SPEED;
+  if (p1Keys.right) p1.vx = MOVE_SPEED;
+  if (p1Keys.jump) p1.jump();
 
-  // 2P 조작 (2인 모드 시) 또는 AI
-  if (gameMode === '2P') {
+  if (gameMode === 'ONLINE') {
+    const p2Keys = getPressedKeys('p2');
     p2.vx = 0;
-    if (keys['arrowleft']) p2.vx = -MOVE_SPEED;
-    if (keys['arrowright']) p2.vx = MOVE_SPEED;
-    if (keys['arrowup']) p2.jump();
+    if (p2Keys.left) p2.vx = -MOVE_SPEED;
+    if (p2Keys.right) p2.vx = MOVE_SPEED;
+    if (p2Keys.jump) p2.jump();
   } else {
     handleAI();
   }
@@ -780,22 +910,17 @@ function checkCollision(p) {
   const dist = Math.hypot(dx, dy);
 
   if (dist < ball.radius + p.radius) {
-    let isSpikeKey = false;
-    if (p.isP1) {
-      isSpikeKey = keys['s'];
-    } else {
-      if (gameMode === '2P') {
-        isSpikeKey = keys['arrowdown'];
-      } else {
-        // AI 스파이크 판단
-        if (difficulty === 'hard') isSpikeKey = !p.isGrounded && ball.y < p.y - 15;
-        else if (difficulty === 'normal') isSpikeKey = !p.isGrounded && ball.y < p.y - 25 && Math.random() < 0.7;
-      }
+    const pKeys = getPressedKeys(p.isP1 ? 'p1' : 'p2');
+    let isSpikeKey = pKeys.spike;
+
+    if (!p.isP1 && gameMode === '1P') {
+      if (difficulty === 'hard') isSpikeKey = !p.isGrounded && ball.y < p.y - 15;
+      else if (difficulty === 'normal') isSpikeKey = !p.isGrounded && ball.y < p.y - 25 && Math.random() < 0.7;
     }
 
     if (!p.isGrounded && isSpikeKey) {
       ball.isSpiked = true;
-      ball.vx = p.isP1 ? (difficulty === 'hard' && !p.isP1 ? 14 : 13.5) : -13.5;
+      ball.vx = p.isP1 ? 13.5 : -13.5;
       ball.vy = 7.5;
       triggerSpikeEffect(ball.x, ball.y);
     } else {
@@ -807,7 +932,55 @@ function checkCollision(p) {
   }
 }
 
+// 온라인 P2P 상태 송수신
+function broadcastState() {
+  if (conn && conn.open) {
+    if (isHost) {
+      // Host -> Guest 동기화
+      conn.send({
+        type: 'STATE',
+        state: {
+          p1: { x: p1.x, y: p1.y, vx: p1.vx, vy: p1.vy, facing: p1.facing },
+          p2: { x: p2.x, y: p2.y, vx: p2.vx, vy: p2.vy, facing: p2.facing },
+          ball: { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy, isSpiked: ball.isSpiked, spin: ball.spin },
+          score1, score2, gameState, countdownVal, gameOver, winner, roundWinnerText, roundTextAlpha
+        }
+      });
+    } else {
+      // Guest -> Host 키입력 전송
+      conn.send({
+        type: 'INPUT',
+        keys: {
+          left: localKeys['a'] || localKeys['arrowleft'] || localKeys['left'],
+          right: localKeys['d'] || localKeys['arrowright'] || localKeys['right'],
+          jump: localKeys['w'] || localKeys['arrowup'] || localKeys['jump'],
+          spike: localKeys['s'] || localKeys['arrowdown'] || localKeys['spike']
+        }
+      });
+    }
+  }
+}
+
+function applyHostState(s) {
+  p1.x = s.p1.x; p1.y = s.p1.y; p1.facing = s.p1.facing;
+  p2.x = s.p2.x; p2.y = s.p2.y; p2.facing = s.p2.facing;
+  ball.x = s.ball.x; ball.y = s.ball.y; ball.isSpiked = s.ball.isSpiked; ball.spin = s.ball.spin;
+  score1 = s.score1; score2 = s.score2;
+  gameState = s.gameState; countdownVal = s.countdownVal;
+  gameOver = s.gameOver; winner = s.winner;
+  roundWinnerText = s.roundWinnerText; roundTextAlpha = s.roundTextAlpha;
+
+  document.getElementById('p1-score').innerText = score1;
+  document.getElementById('p2-score').innerText = score2;
+}
+
 function updateGame() {
+  if (gameMode === 'ONLINE' && !isHost) {
+    // Guest는 렌더링 및 입력 전송만 담당
+    broadcastState();
+    return;
+  }
+
   if (gameOver) {
     p1.update();
     p2.update();
@@ -824,6 +997,7 @@ function updateGame() {
         true
       ));
     }
+    broadcastState();
     return;
   }
 
@@ -847,6 +1021,7 @@ function updateGame() {
         ball.serve(nextServeToP1);
       }
     }
+    broadcastState();
     return;
   }
 
@@ -890,6 +1065,8 @@ function updateGame() {
     particles[i].update();
     if (particles[i].life <= 0) particles.splice(i, 1);
   }
+
+  broadcastState();
 }
 
 function drawCourt() {
